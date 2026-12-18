@@ -1,0 +1,228 @@
+---
+// Parke hesaplama: müşteri odaları plana çizer (sürükle, köşeden büyüt, ölçü yaz), seçimleri yapar.
+// Net alan canlı görünür; fire dahil sipariş metrekaresi, süpürgelik metresi ve döküm "Hesapla" dedikten
+// sonra ad + telefon alınınca açılır. Bilgiler /api/teklif ile "Hesaplamadan" başlıklı e-posta olarak gelir.
+// Fiyat: babadan m² fiyatı gelmeden rakam gösterilmez (uydurma fiyat yok).
+import Base from '../layouts/Base.astro';
+import hero from '../data/hero.json';
+import { BIZ, telHref } from '../data/business';
+import { ARTICLES } from '../data/rehber';
+
+const floors = hero.floors.map((f) => ({ label: f.label, herring: f.pattern === 'Balıksırtı', mm: f.mm }));
+const reads = ['parke-fiyati-nasil-hesaplanir', 'supurgelik-secimi', 'parke-dosetmeden-once'].map((s) => ARTICLES.find((a) => a.slug === s)!);
+const site = Astro.site?.href ?? 'https://gundemparke.com/';
+const schema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'Parke metrekare ve süpürgelik hesaplama',
+    url: new URL('/parke-fiyat-hesaplama', site).href,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Web',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'TRY' },
+    provider: { '@id': `${site}#isletme` },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: [
+      { q: 'Parke için kaç metrekare almalıyım?', a: 'Odaların net alanına düz döşemede yaklaşık yüzde 7, balıksırtında yaklaşık yüzde 12 fire eklenir; sonra paket metrekaresine göre yukarı yuvarlanır.' },
+      { q: 'Süpürgelik metresi nasıl hesaplanır?', a: 'Odaların çevresi toplanır, her kapı için yaklaşık 0,9 metre düşülür ve kesim için yüzde 5 pay eklenir.' },
+      { q: 'Hesaplama sonucu kesin fiyat mıdır?', a: 'Hayır. Ölçünüze göre malzeme miktarı çıkar; net fiyat zeminin durumu ve sökme ihtiyacı görüldükten sonra keşifte verilir.' },
+    ].map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+---
+
+<Base
+  title="Parke Fiyat Hesaplama: Odanı Çiz, m² ve Süpürgelik Metresini Hesapla | GÜNDEM PARKE"
+  description="Odalarınızı plana çizin, ölçüleri yazın: laminat parke için net alan, fire dahil sipariş metrekaresi ve süpürgelik metresi anında çıksın. Üsküdar ve Anadolu yakası için ücretsiz keşif."
+>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(schema)} />
+
+  <section class="intro">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Konum"><a href="/">Ana sayfa</a> / <span>Parke hesaplama</span></nav>
+      <p class="kicker">Parke hesaplama</p>
+      <h1>Odanızı çizin, parkenizi hesaplayalım</h1>
+      <p class="lede">Odaları plana sürükleyin, köşesinden çekip büyütün ya da ölçüyü yazın. Yan yana koyduğunuz odalar L salon gibi tek alan sayılır. Hesapla deyince fire dahil metrekare ve süpürgelik metresi çıkar, ustamız da arayıp fiyatı söyler.</p>
+    </div>
+  </section>
+
+  <section class="tool wrap" id="tool">
+    <div class="plan-col">
+      <div class="plan-bar">
+        <button class="btn small" id="add" type="button">+ Oda ekle</button>
+        <span class="hint">Oda: sürükle · Köşe: büyüt · Çift tık: sil</span>
+        <span class="live" id="live">0 m²</span>
+      </div>
+      <div class="plan-wrap"><svg id="plan" role="img" aria-label="Oda planı"></svg></div>
+      <div class="rooms" id="rooms"></div>
+    </div>
+
+    <form class="opts" id="opts" onsubmit="return false">
+      <label>Parke
+        <select name="parke" id="o-parke">
+          <option value="">Henüz bilmiyorum</option>
+          {floors.map((f) => <option value={f.label} data-herring={f.herring ? '1' : ''}>{f.label}{f.mm ? ` · ${f.mm} mm` : ''}</option>)}
+        </select>
+      </label>
+      <fieldset>
+        <legend>Döşeme şekli</legend>
+        <div class="seg" id="o-sekil">
+          <button type="button" data-v="duz" class="on">Düz</button>
+          <button type="button" data-v="balik">Balıksırtı</button>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Süpürgelik</legend>
+        <div class="seg three" id="o-supurgelik">
+          <button type="button" data-v="Lake beyaz" class="on">Lake beyaz</button>
+          <button type="button" data-v="Klasik 6 cm">Klasik 6 cm</button>
+          <button type="button" data-v="Klasik 8 cm">Klasik 8 cm</button>
+        </div>
+      </fieldset>
+      <label class="step">Kapı sayısı
+        <span class="stepper"><button type="button" data-d="-1" aria-label="Azalt">−</button><output id="o-kapi">3</output><button type="button" data-d="1" aria-label="Artır">+</button></span>
+      </label>
+      <label class="check"><input type="checkbox" id="o-sokme" /> Eski zemin sökülecek</label>
+      <label class="check"><input type="checkbox" id="o-esya" /> Ev eşyalı (oda oda taşınacak)</label>
+      <button class="btn big" type="button" id="calc">Hesapla</button>
+      <p class="fine">Hesap ücretsizdir. Sonuç, bilgilerinizi bıraktıktan sonra açılır.</p>
+    </form>
+  </section>
+
+  <section class="wrap result" id="result" hidden>
+    <p class="kicker">Hesabınız</p>
+    <h2 class="title" id="r-title">Parke ihtiyacınız</h2>
+    <div class="nums" id="r-nums"></div>
+    <div class="r-rooms" id="r-rooms"></div>
+    <p class="lede" id="r-note"></p>
+    <div class="cta"><a class="btn" href={telHref}>Ara · {BIZ.phoneDisplay}</a><a class="btn ghost" id="r-wa" rel="noopener" target="_blank">WhatsApp'tan gönder</a></div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <p class="kicker">Hesap nasıl yapılıyor</p>
+      <h2 class="title">Bu sayfa neyi, nasıl hesaplıyor</h2>
+      <div class="how">
+        <div><h3>Net alan</h3><p>Çizdiğiniz odaların toplam alanı. Üst üste ya da yan yana gelen odalar tek alan sayılır, çakışan kısım iki kez sayılmaz.</p></div>
+        <div><h3>Fire payı</h3><p>Duvar kenarında kesilen parçalar için düz döşemede yüzde 7, balıksırtında yüzde 12 eklenir. Parke paketle satıldığı için sipariş paket metrekaresine yuvarlanır.</p></div>
+        <div><h3>Süpürgelik</h3><p>Odaların çevresi, kapı başına yaklaşık 90 santim düşülerek ve kesim için yüzde 5 pay eklenerek hesaplanır.</p></div>
+        <div><h3>Fiyat</h3><p>Malzeme miktarı buradan çıkar. Sökme, tesviye ve kapı kesimi gibi kalemler zemini görmeden bilinemez; ustamız arayıp tahmini fiyatı söyler, net fiyat keşifte verilir.</p></div>
+      </div>
+      <p class="reads">Ayrıntısı için: {reads.map((r, i) => (<>{i > 0 && ' · '}<a href={`/rehber/${r.slug}`}>{r.h1}</a></>))}</p>
+    </div>
+  </section>
+
+  <dialog id="lead" class="lead">
+    <form method="dialog" id="lead-form" novalidate>
+      <button class="x" value="cancel" aria-label="Kapat" formnovalidate>×</button>
+      <p class="kicker">Son adım</p>
+      <h2>Hesabınız hazır</h2>
+      <p class="sub">Sonucu görmek için adınızı ve telefonunuzu bırakın. Ustamız ölçünüze bakıp sizi arar, fiyatı söyler.</p>
+      <label>Adınız<input name="ad" autocomplete="name" required maxlength="80" /></label>
+      <label>Telefon<input name="telefon" type="tel" autocomplete="tel" inputmode="tel" required maxlength="20" placeholder="05xx xxx xx xx" /></label>
+      <label>İlçe
+        <select name="ilce" required>
+          <option value="">Seçin</option>
+          {BIZ.areas.map((a) => <option>{a}</option>)}
+          <option>Diğer</option>
+        </select>
+      </label>
+      <label class="hp" aria-hidden="true">Web sitesi<input name="website" tabindex="-1" autocomplete="off" /></label>
+      <button class="btn big" type="submit" value="ok" id="lead-go">Sonucu göster</button>
+      <p class="fine">Bilgileriniz yalnızca size dönüş yapmak için kullanılır, kimseyle paylaşılmaz.</p>
+      <p class="err" id="lead-err" aria-live="polite"></p>
+    </form>
+  </dialog>
+</Base>
+
+<script>
+  import { initCalc } from '../scripts/calc';
+  initCalc();
+</script>
+
+<style>
+  .intro { background: var(--cream); padding: 56px 0 44px; border-bottom: 1px solid var(--line); }
+  .crumbs { font-size: 12px; color: var(--ink-soft); margin-bottom: 22px; }
+  .crumbs a { text-decoration: none; }
+  h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(36px, 5vw, 58px); line-height: 1.05; margin: 10px 0 16px; }
+
+  .tool { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; padding: 40px 0 64px; align-items: start; }
+  .plan-bar { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; flex-wrap: wrap; }
+  .plan-bar .hint { font-size: 12px; color: var(--ink-soft); }
+  .plan-bar .live { margin-left: auto; font-family: var(--serif); font-size: 28px; }
+  .btn.small { height: 38px; padding: 0 16px; }
+  .btn.big { height: 54px; width: 100%; font-size: 12px; }
+  .plan-wrap { border: 1px solid var(--line); border-radius: 6px; background: #fff; overflow: hidden; touch-action: none; }
+  #plan { display: block; width: 100%; aspect-ratio: 7 / 5; user-select: none; -webkit-user-select: none; }
+  :global(#plan .room) { cursor: grab; }
+  :global(#plan .room.drag) { cursor: grabbing; }
+  :global(#plan .handle) { cursor: nwse-resize; }
+
+  .rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 14px; }
+  :global(.rooms .r) { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: #fff; font-size: 13px; }
+  :global(.rooms .r input[type=text]) { border: 0; font: 500 14px Inter, sans-serif; background: transparent; min-width: 0; }
+  :global(.rooms .r .dims) { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; color: var(--ink-soft); }
+  :global(.rooms .r .dims input) { width: 64px; height: 32px; border: 1px solid var(--line); border-radius: 3px; padding: 0 8px; font: 14px Inter, sans-serif; }
+  :global(.rooms .r .del) { border: 0; background: none; color: var(--ink-soft); cursor: pointer; font-size: 18px; }
+  :global(.rooms .r .sw) { width: 10px; height: 10px; border-radius: 2px; display: inline-block; margin-right: 6px; }
+
+  .opts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; box-sizing: border-box; border: 1px solid var(--line); border-radius: 6px; padding: 24px; background: #fff; position: sticky; top: 20px; }
+  .opts label { display: grid; gap: 6px; font-size: 12px; letter-spacing: 0.06em; color: var(--ink-soft); }
+  .opts > * { min-width: 0; }
+  .opts select { width: 100%; box-sizing: border-box; height: 44px; border: 1px solid var(--line); border-radius: 3px; padding: 0 10px; font: 14px Inter, sans-serif; color: var(--ink); background: var(--paper); }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 6px; }
+  legend { font-size: 12px; letter-spacing: 0.06em; color: var(--ink-soft); margin-bottom: 6px; }
+  .seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: var(--cream); padding: 4px; border-radius: 4px; }
+  .seg.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .seg button { border: 0; background: transparent; padding: 10px 6px; font: 500 12px Inter, sans-serif; color: var(--ink-soft); border-radius: 3px; cursor: pointer; }
+  .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(43, 36, 29, 0.12); }
+  .opts .step { grid-template-columns: 1fr auto; align-items: center; }
+  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 3px; }
+  .stepper button { width: 36px; height: 36px; border: 0; background: none; font-size: 18px; cursor: pointer; color: var(--ink); }
+  .stepper output { min-width: 28px; text-align: center; font: 500 15px Inter, sans-serif; color: var(--ink); }
+  .opts .check { grid-template-columns: auto 1fr; align-items: center; gap: 10px; font-size: 14px; letter-spacing: 0; color: var(--ink); }
+  .opts .check input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .fine { font-size: 12px; color: var(--ink-soft); }
+
+  .result { padding: 56px 0 72px; border-top: 1px solid var(--line); }
+  .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 24px 0; }
+  :global(.nums .n) { border: 1px solid var(--line); border-radius: 6px; padding: 20px; background: #fff; }
+  :global(.nums .n b) { display: block; font-family: var(--serif); font-weight: 500; font-size: 36px; line-height: 1; margin-bottom: 8px; }
+  :global(.nums .n span) { font-size: 13px; color: var(--ink-soft); }
+  .r-rooms { font-size: 14px; color: var(--ink-soft); margin-bottom: 18px; }
+  .cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+
+  .how { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 32px; }
+  .how h3 { font-family: var(--serif); font-weight: 500; font-size: 22px; margin-bottom: 6px; }
+  .how p { font-size: 14px; color: var(--ink-soft); font-weight: 300; }
+  .reads { margin-top: 28px; font-size: 14px; }
+  .reads a { color: var(--accent); }
+
+  .lead { border: 0; border-radius: 8px; padding: 0; width: min(440px, calc(100% - 32px)); margin: auto; box-shadow: 0 30px 80px rgba(43, 36, 29, 0.35); }
+  .lead::backdrop { background: rgba(43, 36, 29, 0.55); backdrop-filter: blur(3px); }
+  .lead form { display: grid; gap: 14px; padding: 32px 28px 26px; position: relative; background: var(--paper); }
+  .lead h2 { font-family: var(--serif); font-weight: 400; font-size: 34px; line-height: 1.05; }
+  .lead .sub { font-size: 14px; color: var(--ink-soft); font-weight: 300; }
+  .lead label { display: grid; gap: 6px; font-size: 12px; color: var(--ink-soft); }
+  .lead input, .lead select { height: 46px; border: 1px solid var(--line); border-radius: 3px; padding: 0 12px; font: 15px Inter, sans-serif; background: #fff; color: var(--ink); }
+  .lead .x { position: absolute; top: 10px; right: 14px; border: 0; background: none; font-size: 26px; cursor: pointer; color: var(--ink-soft); }
+  .lead .err { font-size: 13px; color: #9a3b2a; min-height: 1em; }
+  .hp { position: absolute; left: -9999px; }
+
+  #r-note b { font-weight: 500; color: var(--ink); }
+  @media (min-width: 640px) and (max-width: 960px) {
+    .opts { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; align-items: start; }
+    .opts .btn, .opts .fine { grid-column: 1 / -1; }
+    .opts .step { align-self: end; }
+  }
+  @media (max-width: 960px) {
+    .tool { grid-template-columns: minmax(0, 1fr); }
+    .opts { position: static; }
+    .nums, .how { grid-template-columns: 1fr 1fr; }
+    #plan { aspect-ratio: 1 / 1; }
+    .plan-bar .hint { display: none; }
+  }
+</style>

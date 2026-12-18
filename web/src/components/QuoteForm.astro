@@ -1,0 +1,98 @@
+---
+// Teklif bölümü: iletişim düğmeleri + form. Ana sayfa, hizmet sayfaları ve /teklif aynı bileşeni kullanır.
+import hero from '../data/hero.json';
+import { BIZ, telHref, waHref } from '../data/business';
+
+interface Props {
+  heading?: string;
+  defaultIs?: string; // iş türü seçili gelsin (hizmet sayfalarında)
+  waText?: string;
+}
+const { heading = 'İşinizi anlatın, size dönelim', defaultIs = '', waText } = Astro.props;
+const isTypes = ['Yeni parke döşeme', 'Sistre / cila', 'Parke tamiri', 'Parke değişimi', 'Süpürgelik montajı', 'Diğer'];
+---
+
+<section class="block quote" id="teklif">
+  <div class="wrap two">
+    <div>
+      <p class="kicker">Teklif al</p>
+      <h2 class="title">{heading}</h2>
+      <p class="lede">Formu doldurun ya da doğrudan arayın. Çalışma saatleri: Pazartesi–Cumartesi 08:30–20:30, Pazar 10:30–18:30.</p>
+      <div class="contact-line">
+        <a class="btn" href={telHref}>Ara · {BIZ.phoneDisplay}</a>
+        <a class="btn ghost" href={waHref(waText)} rel="noopener" target="_blank">WhatsApp</a>
+      </div>
+      <address class="addr">
+        {BIZ.street}<br />{BIZ.postalCode} {BIZ.district} / {BIZ.city}<br />
+        <a href={BIZ.mapsUrl} rel="noopener" target="_blank">Haritada aç</a>
+      </address>
+    </div>
+
+    <form id="quote-form" class="form" novalidate>
+      <label>Adınız<input name="ad" autocomplete="name" required maxlength="80" /></label>
+      <label>Telefon<input name="telefon" type="tel" autocomplete="tel" inputmode="tel" required maxlength="20" placeholder="05xx xxx xx xx" /></label>
+      <div class="row2">
+        <label>İlçe
+          <select name="ilce" required>
+            <option value="">Seçin</option>
+            {BIZ.areas.map((a) => <option>{a}</option>)}
+            <option>Diğer</option>
+          </select>
+        </label>
+        <label>Yaklaşık m²<input name="m2" type="number" min="1" max="5000" inputmode="numeric" /></label>
+      </div>
+      <div class="row2">
+        <label>İş türü
+          <select name="is" required>
+            <option value="">Seçin</option>
+            {isTypes.map((t) => <option selected={t === defaultIs}>{t}</option>)}
+          </select>
+        </label>
+        <label>İlgilendiğiniz parke
+          <select name="parke" id="f-parke">
+            <option value="">Henüz bilmiyorum</option>
+            {hero.floors.map((f) => <option>{f.label}</option>)}
+          </select>
+        </label>
+      </div>
+      <label>Not<textarea name="not" rows="3" maxlength="1000" placeholder="Örn. 3+1 daire, eski laminat sökülecek"></textarea></label>
+      <label class="hp" aria-hidden="true">Web sitesi<input name="website" tabindex="-1" autocomplete="off" /></label>
+      <button class="btn" type="submit">Gönder</button>
+      <p class="form-msg" id="form-msg" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
+
+<script>
+  import { initQuoteForm } from '../scripts/quote';
+  initQuoteForm();
+</script>
+
+<style>
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: start; }
+  .quote { background: var(--cream); }
+  .contact-line { display: flex; gap: 10px; flex-wrap: wrap; margin: 26px 0; }
+  .addr { font-style: normal; font-size: 14px; color: var(--ink-soft); line-height: 1.7; }
+
+  .form { display: grid; gap: 16px; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 30px; }
+  .form label { display: grid; gap: 6px; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-soft); }
+  .form input, .form select, .form textarea { font: 400 15px Inter, sans-serif; color: var(--ink); letter-spacing: 0; text-transform: none; padding: 11px 12px; border: 1px solid var(--line); border-radius: 3px; background: var(--paper); width: 100%; }
+  /* Tarayıcının sayı oklarını ve hazır select okunu kaldır; select'e sade bir ok koy. */
+  .form input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+  .form input[type='number']::-webkit-inner-spin-button,
+  .form input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .form select {
+    -webkit-appearance: none; appearance: none; cursor: pointer; padding-right: 38px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%232b241d' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center; background-size: 12px 8px;
+  }
+  .form textarea { resize: vertical; min-height: 84px; }
+  .form input:focus, .form select:focus, .form textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .form .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .form-msg { font-size: 14px; min-height: 1.4em; }
+  .form-msg a { font-weight: 500; }
+
+  @media (max-width: 960px) { .two { grid-template-columns: 1fr; gap: 32px; } }
+  @media (max-width: 560px) { .form .row2 { grid-template-columns: 1fr; } .form { padding: 22px; } }
+</style>

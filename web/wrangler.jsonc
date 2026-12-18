@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gundem-parke",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "404-page"
+  },
+  "observability": { "enabled": true },
+
+  // gundemparke.com Cloudflare hesabında bir zone olarak ekli olmalı; www → apex yönlendirmesi panelden kural ile.
+  "routes": [
+    { "pattern": "gundemparke.com", "custom_domain": true },
+    { "pattern": "www.gundemparke.com", "custom_domain": true }
+  ],
+  "workers_dev": true,
+
+  // ornek@example.com yerine kendi adresinizi yazın. Teklif formu e-postası: Email Routing açık, hedef adres Cloudflare'de doğrulanmış olmalı.
+  "send_email": [{ "name": "TEKLIF_MAIL", "destination_address": "ornek@example.com" }],
+  "vars": { "MAIL_FROM": "teklif@gundemparke.com", "MAIL_TO": "ornek@example.com" }
+}

@@ -1,0 +1,35 @@
+{
+  "brand": "GÜNDEM PARKE",
+  "floors": [
+    {
+      "id": "dogal-mese",
+      "name": "Doğal Meşe",
+      "wood": "Avrupa Meşesi",
+      "finish": "Mat doğal yağ",
+      "size": "14 × 190 × 1900 mm",
+      "price": null,
+      "desc": "Geniş tahtalı, sakin damarlı Avrupa meşesi. Doğal yağ cilası tahtanın sıcak tonunu korur, dokuyu ayağınızın altında hissettirir.",
+      "prompt": null
+    },
+    {
+      "id": "amerikan-ceviz",
+      "name": "Amerikan Ceviz",
+      "wood": "Amerikan Cevizi",
+      "finish": "Saten lak",
+      "size": "15 × 180 × 1800 mm",
+      "price": null,
+      "desc": "Derin çikolata tonlarında, belirgin akışkan damarlı ceviz. Saten lak yüzey ışığı yumuşakça yansıtır.",
+      "prompt": "wide-plank American black walnut engineered parquet, rich deep chocolate-brown tone with flowing cathedral grain and natural colour variation between planks, satin lacquer finish with soft broad sheen, planks running from the viewer toward the back wall exactly like the original floor"
+    },
+    {
+      "id": "balik-sirti",
+      "name": "Balıksırtı Meşe",
+      "wood": "Avrupa Meşesi",
+      "finish": "Beyaz yağ, mat",
+      "size": "14 × 120 × 600 mm",
+      "price": null,
+      "desc": "Klasik balıksırtı dizilimde açık tonlu meşe. Beyaz yağ cilası İskandinav aydınlığı verir; desen mekânı derinleştirir.",
+      "prompt": "classic herringbone parquet in pale white-oiled European oak, light Scandinavian tone, crisp 90-degree herringbone pattern with short planks, matte finish, the herringbone rows running from the viewer toward the back wall in correct perspective"
+    }
+  ]
+}

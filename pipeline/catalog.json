@@ -1,0 +1,249 @@
+{
+  "_note": "Hero kataloğu. Bilgiler 2026-12-16'da üreticilerin kendi sitelerinden alındı. texture = üreticinin dekor görseli; üretimde ikinci görsel olarak modele verilir.",
+  "lights": [
+    {
+      "id": "gunduz",
+      "name": "Gündüz"
+    },
+    {
+      "id": "aksam",
+      "name": "Akşamüstü"
+    }
+  ],
+  "skirtings": [
+    {
+      "id": "parke-renk",
+      "name": "Parke renginde süpürgelik",
+      "detail": "6 cm klasik, parkeyle aynı dekor"
+    },
+    {
+      "id": "lake-beyaz",
+      "name": "Lake beyaz süpürgelik",
+      "detail": "10 cm, düz profil"
+    }
+  ],
+  "floors": [
+    {
+      "id": "agt-natura-mese",
+      "brand": "AGT",
+      "series": "Natura Select",
+      "name": "Natura Meşe",
+      "code": "PRK204",
+      "mm": 8,
+      "derz": "Derzsiz",
+      "plank": "191 × 1200 mm",
+      "ac": "AC4-32",
+      "url": "https://www.agt.com.tr/urunler/agt-parke/koleksiyonlar/natura-select/natura-mese",
+      "texture": "https://www.agt.com.tr/medium/Product/Image/ef5d483b-c130-4113-9774-ce82e42d9083"
+    },
+    {
+      "id": "agt-antalya-cam",
+      "brand": "AGT",
+      "series": "Natura Select",
+      "name": "Antalya Çam",
+      "code": "PRK002",
+      "mm": 8,
+      "derz": "Derzsiz",
+      "plank": "191 × 1200 mm",
+      "ac": "AC4-32",
+      "url": "https://www.agt.com.tr/urunler/agt-parke/koleksiyonlar/natura-select/antalya-cam",
+      "texture": "https://www.agt.com.tr/medium/Product/Image/6ca6bd40-b3ac-4623-b4b6-4dded5f0cf88"
+    },
+    {
+      "id": "agt-gri-mese",
+      "brand": "AGT",
+      "series": "Natura Select",
+      "name": "Gri Meşe",
+      "code": "PRK203",
+      "mm": 8,
+      "derz": "Derzsiz",
+      "plank": "191 × 1200 mm",
+      "ac": "AC4-32",
+      "url": "https://www.agt.com.tr/urunler/agt-parke/koleksiyonlar/natura-select/gri-mese",
+      "texture": "https://www.agt.com.tr/medium/Product/Image/32fb1b49-e5c4-4625-bef1-bd6f1b2bd297"
+    },
+    {
+      "id": "agt-pasifik-cam",
+      "brand": "AGT",
+      "series": "Natura Select",
+      "name": "Pasifik Çam",
+      "code": "PRK004",
+      "mm": 8,
+      "derz": "Derzsiz",
+      "plank": "191 × 1200 mm",
+      "ac": "AC4-32",
+      "url": "https://www.agt.com.tr/urunler/agt-parke/koleksiyonlar/natura-select/pasifik-cam",
+      "texture": "https://www.agt.com.tr/medium/Product/Image/ec3677aa-17ec-4694-a2ff-96ccbb0ae2a7"
+    },
+    {
+      "id": "agt-siraz-mese",
+      "brand": "AGT",
+      "series": "Natura Select",
+      "name": "Şiraz Meşe",
+      "code": "PRK200",
+      "mm": 8,
+      "derz": "Derzsiz",
+      "plank": "191 × 1200 mm",
+      "ac": "AC4-32",
+      "url": "https://www.agt.com.tr/urunler/agt-parke/koleksiyonlar/natura-select/siraz-mese",
+      "texture": "https://www.agt.com.tr/medium/Product/Image/5da832c3-fec2-4221-b204-c99c24318272"
+    },
+    {
+      "id": "agt-liva",
+      "brand": "AGT",
+      "series": "Natura Line",
+      "name": "Liva",
+      "mm": 8,
+      "derz": "Derzli",
+      "plank": "191 × 1200 mm",
+      "ac": "AC4-32",
+      "url": "https://www.agt.com.tr/urunler/agt-parke/koleksiyonlar/natura-line/liva",
+      "texture": "https://www.agt.com.tr/medium/Product/Image/6ea00f17-8461-49f8-a438-598f60be14f7"
+    },
+    {
+      "id": "agt-portello",
+      "brand": "AGT",
+      "series": "Concept Neo",
+      "name": "Portello",
+      "mm": 10,
+      "derz": "Derzli",
+      "plank": "154,5 × 1195 mm",
+      "ac": "AC4-32",
+      "url": "https://www.agt.com.tr/urunler/agt-parke/koleksiyonlar/concept-neo/portello",
+      "texture": "https://www.agt.com.tr/medium/Product/Image/f7ef4cd5-df8e-48bf-b317-a21888fcd4c1"
+    },
+    {
+      "id": "agt-atlas",
+      "brand": "AGT",
+      "series": "Effect Premium",
+      "name": "Atlas",
+      "mm": 12,
+      "derz": "Derzli",
+      "plank": "189 × 1195 mm",
+      "ac": "AC5-33",
+      "url": "https://www.agt.com.tr/urunler/agt-parke/koleksiyonlar/effect-premium/atlas",
+      "texture": "https://www.agt.com.tr/medium/Product/Image/fae211b9-8b02-479f-8b5f-c630a4000883"
+    },
+    {
+      "id": "camsan-asos",
+      "brand": "Çamsan",
+      "series": "Klasik",
+      "name": "Asos Meşe",
+      "code": "1505",
+      "mm": 8,
+      "derz": "Derzsiz",
+      "plank": "192,5 × 1200 mm",
+      "ac": "AC4-32",
+      "url": "https://www.camsanentegre.com/urun/asos-mese-1505",
+      "texture": "https://www.camsanentegre.com/idea/rq/78/myassets/products/068/klasik-asos-mese-1505-2.png"
+    },
+    {
+      "id": "camsan-milas",
+      "brand": "Çamsan",
+      "series": "Klasik",
+      "name": "Milas Meşe",
+      "code": "1500",
+      "mm": 8,
+      "derz": "Derzsiz",
+      "plank": "192,5 × 1200 mm",
+      "ac": "AC4-32",
+      "url": "https://www.camsanentegre.com/urun/milas-mese-1500",
+      "texture": "https://www.camsanentegre.com/idea/rq/78/myassets/products/078/klasik-milas-mese-1500-2.png"
+    },
+    {
+      "id": "camsan-mira",
+      "brand": "Çamsan",
+      "series": "Modern Long",
+      "name": "Mira Meşe",
+      "code": "730",
+      "mm": 8,
+      "derz": "Derzli",
+      "plank": "192,5 × 1380 mm",
+      "ac": "AC4-32",
+      "url": "https://www.camsanentegre.com/urun/mira-mese-730",
+      "texture": "https://www.camsanentegre.com/idea/rq/78/myassets/products/053/modern-long-mira-mese-730-2.jpg"
+    },
+    {
+      "id": "camsan-amerikan-ceviz",
+      "brand": "Çamsan",
+      "series": "Platinum",
+      "name": "Amerikan Ceviz",
+      "code": "2104",
+      "mm": 10,
+      "derz": "Derzli",
+      "plank": "190 × 1380 mm",
+      "ac": "AC4-32",
+      "url": "https://www.camsanentegre.com/urun/amerikan-ceviz-2104",
+      "texture": "https://www.camsanentegre.com/idea/rq/78/myassets/products/042/platinum-amerikan-ceviz-2104-2.png"
+    },
+    {
+      "id": "camsan-diamond-balkan",
+      "brand": "Çamsan",
+      "series": "Diamond",
+      "name": "Balkan Meşe balıksırtı",
+      "code": "722",
+      "mm": 10,
+      "derz": "Derzli",
+      "plank": "132,5 × 795 mm",
+      "ac": "AC4-32",
+      "pattern": "herringbone",
+      "url": "https://www.camsanentegre.com/urun/balkan-mese-722-1",
+      "texture": "https://www.camsanentegre.com/idea/rq/78/myassets/products/100/diamond-balkan-mese-722-2.jpg",
+      "source": "src-camsan-balkan-ml"
+    },
+    {
+      "id": "terra-sevilla",
+      "brand": "Yıldız Entegre",
+      "series": "TerraClick",
+      "name": "Sevilla",
+      "code": "T-20A",
+      "mm": 8,
+      "derz": "Derzsiz",
+      "plank": "191,7 × 1203,5 mm",
+      "ac": "AC3-31",
+      "url": "https://www.yildizentegre.com/urunler/terraclick/sevilla-t-20a",
+      "texture": "https://app.yildiz.com/product_textures/T_20A.jpg"
+    },
+    {
+      "id": "terra-lima",
+      "brand": "Yıldız Entegre",
+      "series": "TerraClick",
+      "name": "Lima",
+      "code": "T-29A",
+      "mm": 8,
+      "derz": "Derzsiz",
+      "plank": "191,7 × 1203,5 mm",
+      "ac": "AC3-31",
+      "url": "https://www.yildizentegre.com/urunler/terraclick/lima-t-29a",
+      "texture": "https://app.yildiz.com/product_textures/T_29A.jpg"
+    },
+    {
+      "id": "terra-beyaz-mese",
+      "brand": "Yıldız Entegre",
+      "series": "TerraClick",
+      "name": "Beyaz Meşe",
+      "code": "T-324",
+      "mm": 8,
+      "derz": "Derzsiz",
+      "plank": "191,7 × 1203,5 mm",
+      "ac": "AC3-31",
+      "url": "https://www.yildizentegre.com/urunler/terraclick/beyaz-mese-t-324",
+      "texture": "https://app.yildiz.com/product_textures/T_324.jpg"
+    },
+    {
+      "id": "ahsap-baliksirti",
+      "brand": "Gündem Parke",
+      "series": "Ahşap parke",
+      "name": "Masif meşe balıksırtı",
+      "derz": "Derzsiz",
+      "finish": "Sistre + cila",
+      "pattern": "herringbone",
+      "texture": null,
+      "plank": "90 × 540 mm",
+      "source": "agt-natura-mese",
+      "note": "Masif meşe; dekor görseli temsilidir, marka/model yok.",
+      "joint_mm": 1.0,
+      "joint_dark": 0.55
+    }
+  ]
+}

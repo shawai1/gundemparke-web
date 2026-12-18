@@ -1,0 +1,303 @@
+---
+// Zemin seçici hero. Görseller pipeline/render.py + publish.py ile önceden üretilir:
+// her parke, üreticinin kendi dekor taramasından perspektifle döşenir (renk ve desen birebir),
+// sonra Nano Banana ile fotoğraf bitirmesi yapılır (temas gölgesi, yansıma); renk taramaya geri çekilir.
+// Çalışma anında yapay zekâ çağrısı yok; Cloudflare yalnızca statik dosya sunar.
+import hero from '../data/hero.json';
+
+
+// Açılış görünümü hero.json'daki "default"tan gelir; yoksa ilk parke, ilk ışık, ilk süpürgelik.
+const D = (hero as { default?: { floor: string; light: string; skirt: string } }).default;
+const i0 = Math.max(0, hero.floors.findIndex((f) => f.id === D?.floor));
+const f0 = hero.floors[i0];
+const L0 = hero.lights.find((l) => l.id === D?.light)?.id ?? hero.lights[0].id;
+const S0 = hero.skirtings.find((s) => s.id === D?.skirt)?.id ?? hero.skirtings[0].id;
+const key0 = `${L0}_${S0}_${f0.id}`;
+const poster = (w: number) => hero.poster.replace('{key}', key0).replace('{w}', String(w));
+const posterH = Math.round((1600 * hero.height) / hero.width);
+const spec = (f: (typeof hero.floors)[number]) =>
+  [f.series, f.mm ? `${f.mm} mm` : null, f.derz, f.pattern === 'Balıksırtı' ? 'Balıksırtı' : null].filter(Boolean).join(' · ');
+---
+
+<section class="hero" id="hero" aria-label="Zemin seçici">
+  <picture>
+    {hero.portrait && (
+      <source
+        media="(max-aspect-ratio: 9/10)"
+        srcset={`${hero.portrait.poster.replace('{key}', key0)} 720w, ${hero.portrait.image.replace('{key}', key0)} 1440w`}
+        sizes="100vw"
+        width={hero.portrait.width}
+        height={hero.portrait.height}
+      />
+    )}
+    <img
+      class="poster"
+      id="poster"
+      src={poster(1600)}
+      srcset={`${poster(960)} 960w, ${poster(1600)} 1600w`}
+      sizes="100vw"
+      width="1600"
+      height={posterH}
+      alt={`${f0.label} parke döşenmiş oturma odası`}
+      fetchpriority="high"
+    />
+  </picture>
+  <canvas id="gl" aria-hidden="true"></canvas>
+
+  <!-- Zeminde yanıp sönen nokta: parkeye tıklanabildiğini gösterir. Yeri hero.ts'te görsele göre hesaplanır. -->
+  <button class="spot" id="spot" type="button" aria-label="Parke detaylarını gör">
+    <span class="ring" aria-hidden="true"></span>
+    <span class="dot" aria-hidden="true"></span>
+    <svg class="lead" viewBox="0 0 150 60" aria-hidden="true"><polyline points="1,59 52,9 149,9" /><circle cx="149" cy="9" r="1.6" /></svg>
+  </button>
+
+  <div class="dock">
+    <div class="pick">
+      <div class="chips" id="chips" role="tablist" aria-label="Marka">
+        {hero.groups.map((g, i) => (
+          <button class:list={['chip', { active: i === 0 }]} data-g={g.id} role="tab" aria-selected={i === 0 ? 'true' : 'false'}>{g.name}</button>
+        ))}
+      </div>
+      <div class="tray" id="tray">
+        {hero.floors.map((f, i) => (
+          <button class:list={['sw', { active: i === i0 }]} style={`background-image:url(${f.thumb})`} aria-label={f.label} title={f.label} data-i={i} data-g={f.group} />
+        ))}
+      </div>
+    </div>
+
+    <div class="now" id="now">
+      <div class="b" id="nowBrand">{f0.brand === 'Gündem Parke' ? 'Ahşap parke' : f0.brand}</div>
+      <div class="n" id="nowName">{f0.name}</div>
+      <div class="s" id="nowSpec">{spec(f0)}</div>
+      <div class="toggles">
+        <div class="seg" id="segLight" role="group" aria-label="Işık">
+          {hero.lights.map((l) => <button class:list={{ on: l.id === L0 }} data-v={l.id}>{l.name}</button>)}
+        </div>
+        <div class="seg" id="segSkirt" role="group" aria-label="Süpürgelik">
+          {hero.skirtings.map((s) => <button class:list={{ on: s.id === S0 }} data-v={s.id} title={s.detail}>{s.id === 'lake-beyaz' ? 'Lake beyaz' : 'Parke renginde'}</button>)}
+        </div>
+      </div>
+      <button class="combo-go" id="comboGo" type="button">Bu seçim için fiyat almak istiyorum</button>
+    </div>
+  </div>
+  <div class="hint" id="hint">Detay için tıklayın</div>
+
+  <!-- Kartın altındaki "fiyat almak istiyorum" formu: seçilen parke, süpürgelik ve ışık + m², ad, telefon. -->
+  <dialog class="combo" id="combo" aria-labelledby="comboTitle">
+    <form id="comboForm" novalidate>
+      <button class="x" type="button" id="comboX" aria-label="Kapat">×</button>
+      <div id="comboStep">
+        <p class="kicker">Fiyat teklifi</p>
+        <h2 id="comboTitle">Seçtiğiniz kombinasyon</h2>
+        <dl class="sum" id="comboSum"></dl>
+        <label>Döşenecek alan (m²)<input name="m2" type="text" inputmode="decimal" required maxlength="6" placeholder="Örn. 45" /></label>
+        <label>Adınız<input name="ad" autocomplete="name" required maxlength="80" /></label>
+        <label>Telefon<input name="telefon" type="tel" autocomplete="tel" inputmode="tel" required maxlength="20" placeholder="05xx xxx xx xx" /></label>
+        <label class="hp" aria-hidden="true">Web sitesi<input name="website" tabindex="-1" autocomplete="off" /></label>
+        <button class="btn big" type="submit" id="comboSend">Fiyat iste</button>
+        <p class="err" id="comboErr" aria-live="polite"></p>
+        <p class="fine">Bilgileriniz yalnızca size dönüş yapmak için kullanılır.</p>
+      </div>
+      <div class="ok" id="comboOk" hidden>
+        <span class="tick" aria-hidden="true">✓</span>
+        <h2>Ustaya gönderildi</h2>
+        <p>Seçiminiz ve ölçünüz ustamıza ulaştı. En kısa zamanda arayıp fiyat bilgisi vereceğiz.</p>
+        <button class="btn big" type="button" id="comboDone">Tamam</button>
+      </div>
+    </form>
+  </dialog>
+
+  <aside class="panel" id="panel" aria-hidden="true" aria-label="Parke detayı">
+    <button class="x" id="close" aria-label="Kapat">×</button>
+    <div class="body">
+      <div class="kicker" id="pKicker"></div>
+      <h2 id="pName"></h2>
+      <div class="tex" id="pTex" role="img" aria-label="Dekor görseli"></div>
+      <p id="pDesc"></p>
+      <dl id="pSpecs"></dl>
+      <a class="src" id="pUrl" target="_blank" rel="noopener">Üreticinin sayfasında gör →</a>
+      <div class="price">Fiyat ölçü ve uygulamaya göre keşif sonrası verilir.</div>
+    </div>
+    <div class="row">
+      <button class="arr" id="prev" aria-label="Önceki parke">←</button>
+      <button class="cta" id="cta">Bu parke için teklif al</button>
+      <button class="arr" id="next" aria-label="Sonraki parke">→</button>
+    </div>
+  </aside>
+
+  <script type="application/json" id="hero-data" set:html={JSON.stringify(hero)} />
+</section>
+
+<script>
+  import { initHero } from '../scripts/hero';
+  initHero();
+</script>
+
+<style is:global>
+  .hero { position: relative; height: 100svh; min-height: 600px; overflow: hidden; background: #cdbfae; }
+  .hero .poster, .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hero .poster { object-fit: cover; object-position: center; transition: opacity 0.6s var(--ease); }
+  .hero canvas { display: block; opacity: 0; pointer-events: none; transition: opacity 0.8s var(--ease); }
+  .hero canvas.ready { opacity: 1; pointer-events: auto; }
+  .hero canvas.on-floor, .hero .poster.clickable { cursor: pointer; }
+
+  .hero .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .hero .intro { position: absolute; z-index: 4; left: 48px; top: 110px; max-width: 520px; padding: 26px 28px 24px; border-radius: 6px; background: var(--glass); backdrop-filter: blur(14px) saturate(1.1); -webkit-backdrop-filter: blur(14px) saturate(1.1); box-shadow: 0 8px 28px rgba(40, 28, 16, 0.1); transition: opacity 0.6s var(--ease); }
+  .hero h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 3.4vw, 44px); line-height: 1.06; margin: 8px 0 12px; }
+  .hero .sub { font-size: 14.5px; line-height: 1.6; color: var(--ink-soft); font-weight: 300; }
+  .hero .ctas { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+
+  .hero .dock { position: absolute; z-index: 5; left: 48px; right: 48px; bottom: 34px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; pointer-events: none; transition: opacity 0.6s var(--ease); }
+  .hero .dock > * { pointer-events: auto; }
+  .hero .pick { min-width: 0; flex: 1; max-width: 760px; }
+  .hero .chips { display: inline-flex; gap: 4px; padding: 4px; border-radius: 22px; background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); margin-bottom: 8px; }
+  .hero .chip { border: 0; background: none; cursor: pointer; font: 500 10.5px Inter, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; padding: 7px 12px; border-radius: 18px; color: var(--ink-soft); transition: background 0.3s, color 0.3s; }
+  .hero .chip.active { background: var(--ink); color: var(--cream); }
+  .hero .tray { display: flex; gap: 12px; align-items: flex-end; overflow-x: auto; padding: 12px 6px 8px; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent); mask-image: linear-gradient(90deg, #000 92%, transparent); }
+  .hero .tray::-webkit-scrollbar { display: none; }
+  .hero .sw { flex: none; position: relative; width: 56px; height: 56px; border-radius: 50%; overflow: hidden; border: 0; padding: 0; cursor: pointer; background: #ddd center/cover; box-shadow: 0 6px 18px rgba(40, 28, 16, 0.2); transition: transform 0.5s var(--ease), box-shadow 0.5s var(--ease), opacity 0.4s; }
+  .hero .sw::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5); }
+  .hero .sw:hover { transform: translateY(-4px); }
+  .hero .sw.active { transform: translateY(-5px) scale(1.06); box-shadow: 0 10px 26px rgba(40, 28, 16, 0.3), 0 0 0 2px var(--cream), 0 0 0 3px var(--ink); }
+  .hero .sw.hide { display: none; }
+  .hero .sw.loading { animation: swpulse 0.9s ease-in-out infinite alternate; }
+  @keyframes swpulse { to { opacity: 0.55; } }
+
+  .hero .now { flex: none; width: 330px; padding: 16px 20px 16px; border-radius: 6px; background: var(--glass); backdrop-filter: blur(14px) saturate(1.1); -webkit-backdrop-filter: blur(14px) saturate(1.1); box-shadow: 0 8px 28px rgba(40, 28, 16, 0.12); }
+  .hero .now .b { font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink-soft); }
+  .hero .now .n { font-family: var(--serif); font-size: 28px; line-height: 1.1; margin: 3px 0 4px; }
+  .hero .now .s { font-size: 11.5px; color: var(--ink-soft); }
+  .hero .now .b, .hero .now .n, .hero .now .s { transition: opacity 0.4s var(--ease), transform 0.4s var(--ease); }
+  .hero .now.swap .b, .hero .now.swap .n, .hero .now.swap .s { opacity: 0; transform: translateY(5px); }
+  .hero .toggles { display: grid; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .hero .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 4px; background: rgba(60, 44, 28, 0.07); }
+  .hero .seg button { border: 0; background: none; cursor: pointer; font: 500 10.5px Inter, sans-serif; letter-spacing: 0.08em; padding: 7px 6px; border-radius: 3px; color: var(--ink-soft); transition: background 0.3s, color 0.3s; }
+  .hero .seg button.on { background: var(--cream); color: var(--ink); box-shadow: 0 1px 4px rgba(40, 28, 16, 0.12); }
+
+  .hero .hint { position: fixed; z-index: 6; pointer-events: none; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; padding: 7px 12px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); opacity: 0; transform: translate(14px, 14px); transition: opacity 0.25s; white-space: nowrap; }
+  .hero .hint.show { opacity: 1; }
+
+  .hero .panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 92vw); z-index: 30; background: var(--glass); backdrop-filter: blur(22px) saturate(1.1); -webkit-backdrop-filter: blur(22px) saturate(1.1); padding: 90px 44px 36px; display: flex; flex-direction: column; overflow-y: auto; transform: translateX(104%); transition: transform 0.8s var(--ease); }
+  .hero .panel.open { transform: none; }
+  .hero .panel .x { position: absolute; top: 30px; right: 36px; width: 34px; height: 34px; border: 0; background: none; cursor: pointer; font-size: 22px; color: var(--ink); opacity: 0.7; }
+  .hero .panel .x:hover { opacity: 1; }
+  .hero .panel h2 { font-family: var(--serif); font-weight: 400; font-size: 40px; line-height: 1.05; margin: 10px 0 20px; }
+  .hero .panel .tex { width: 100%; aspect-ratio: 16/9; border-radius: 4px; background: center/cover; box-shadow: 0 10px 30px rgba(40, 28, 16, 0.16); }
+  .hero .panel p { font-size: 13.5px; line-height: 1.7; color: var(--ink-soft); margin: 20px 0; font-weight: 300; }
+  .hero .panel dl { display: grid; grid-template-columns: auto 1fr; gap: 9px 20px; font-size: 13px; border-top: 1px solid var(--line); padding-top: 18px; margin: 0; }
+  .hero .panel dt { color: var(--ink-soft); font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; padding-top: 2px; }
+  .hero .panel dd { text-align: right; margin: 0; }
+  .hero .panel .src { display: inline-block; margin-top: 16px; font-size: 12px; color: var(--ink); text-underline-offset: 3px; }
+  .hero .panel .src[hidden] { display: none; }
+  .hero .panel .price { font-size: 12.5px; color: var(--ink-soft); margin-top: 12px; }
+  .hero .panel .row { margin-top: auto; display: flex; gap: 10px; align-items: center; padding-top: 22px; }
+  .hero .panel .cta { flex: 1; height: 50px; border: 0; background: var(--ink); color: var(--cream); font: 500 11px Inter, sans-serif; letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer; border-radius: 2px; transition: background 0.3s; }
+  .hero .panel .cta:hover { background: #4a3d30; }
+  .hero .panel .arr { width: 50px; height: 50px; border: 1px solid var(--line); background: none; cursor: pointer; font-size: 18px; color: var(--ink); border-radius: 2px; }
+  .hero .panel .arr:hover { border-color: var(--ink); }
+  .hero .panel .body > * { transition: opacity 0.4s var(--ease); }
+  .hero .panel.swap .body > * { opacity: 0; }
+
+  /* Detaylar noktası */
+  .hero .spot { position: absolute; z-index: 4; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; padding: 0; border: 0; background: none; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.6s var(--ease); -webkit-tap-highlight-color: transparent; }
+  .hero .spot.on { opacity: 1; pointer-events: auto; }
+  .hero .spot .dot { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--cream); box-shadow: 0 0 0 2px rgba(43, 36, 29, 0.25), 0 2px 8px rgba(30, 20, 10, 0.45); }
+  .hero .spot .ring { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; border: 1.5px solid var(--cream); animation: spot-pulse 2s var(--ease) infinite; }
+  @keyframes spot-pulse { 0% { transform: scale(1); opacity: 0.9; } 70%, 100% { transform: scale(3.2); opacity: 0; } }
+  .hero .spot .lead { position: absolute; left: 17px; bottom: 17px; width: 150px; height: 60px; overflow: visible; pointer-events: none; filter: drop-shadow(0 1px 1.5px rgba(30, 20, 10, 0.45)); }
+  .hero .spot .lead polyline { fill: none; stroke: var(--cream); stroke-width: 0.75; vector-effect: non-scaling-stroke; }
+  .hero .spot .lead circle { fill: var(--cream); }
+  .hero .spot.flip .lead { left: auto; right: 17px; transform: scaleX(-1); }
+  @media (max-width: 860px) { .hero .spot .lead { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .hero .spot .ring { animation: none; } }
+  body.detail .hero .spot { opacity: 0; pointer-events: none; }
+
+  body.detail .hero .dock, body.detail .hero .intro, body.detail .site-header nav { opacity: 0; pointer-events: none; }
+  body.detail .hero .dock > * { pointer-events: none; }
+
+  .hero .combo-go {
+    display: block; width: 100%; margin-top: 12px; padding: 11px 10px; border: 0; border-radius: 3px; cursor: pointer;
+    background: var(--ink); color: var(--cream); font: 500 12px Inter, sans-serif; letter-spacing: 0.02em; transition: background 0.2s;
+  }
+  .hero .combo-go:hover { background: #4a3d31; }
+  .hero .combo { border: 0; padding: 0; border-radius: 8px; width: min(420px, calc(100% - 28px)); margin: auto; box-shadow: 0 30px 80px rgba(43, 36, 29, 0.35); color: var(--ink); }
+  .hero .combo::backdrop { background: rgba(43, 36, 29, 0.55); backdrop-filter: blur(3px); }
+  .hero .combo form { position: relative; padding: 28px 22px 22px; background: var(--paper); }
+  .hero .combo #comboStep, .hero .combo .ok { display: grid; gap: 12px; }
+  .hero .combo .ok[hidden], .hero .combo #comboStep[hidden] { display: none; }
+  .hero .combo h2 { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1.05; }
+  .hero .combo .sum { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; padding: 12px 14px; border-radius: 4px; background: var(--cream); font-size: 13px; }
+  .hero .combo .sum dt { color: var(--ink-soft); }
+  .hero .combo .sum dd { margin: 0; font-weight: 500; }
+  .hero .combo label { display: grid; gap: 6px; font-size: 12px; color: var(--ink-soft); }
+  .hero .combo input { height: 46px; border: 1px solid var(--line); border-radius: 3px; padding: 0 12px; font: 16px Inter, sans-serif; background: #fff; color: var(--ink); }
+  .hero .combo .hp { position: absolute; left: -9999px; }
+  .hero .combo .x { position: absolute; top: 8px; right: 12px; border: 0; background: none; font-size: 26px; cursor: pointer; color: var(--ink-soft); }
+  .hero .combo .err { font-size: 13px; color: #9a3b2a; min-height: 1em; }
+  .hero .combo .err a { color: inherit; }
+  .hero .combo .fine { font-size: 11.5px; color: var(--ink-soft); }
+  .hero .combo .ok { text-align: center; padding: 10px 4px 4px; }
+  .hero .combo .ok p { color: var(--ink-soft); font-size: 15px; font-weight: 300; }
+  .hero .combo .tick { width: 54px; height: 54px; margin: 0 auto 4px; border-radius: 50%; display: grid; place-items: center; background: #e6efe3; color: #3d6b3a; font-size: 26px; }
+  @media (max-width: 860px) {
+    /* Mobilde sade kutu: yalnız üst satır ve başlık; açıklama ve butonlar gizli (telefon başlıkta zaten var). */
+    .hero .intro { left: 16px; right: auto; top: 72px; max-width: min(300px, calc(100% - 32px)); padding: 14px 16px 14px; }
+    .hero .intro .kicker { font-size: 9.5px; }
+    .hero h1 { font-size: 23px; line-height: 1.12; margin: 6px 0 0; }
+    .hero .sub, .hero .ctas { display: none; }
+    /* Telefonda bilgi kutusu üstte duvarın üzerinde, marka filtresi ve renkler altta (zemin görünür kalsın). */
+    .hero .dock { left: 0; right: 0; top: clamp(84px, 19svh, 190px); bottom: 14px; flex-direction: column; justify-content: space-between; align-items: stretch; gap: 6px; }
+    .hero .pick { flex: none; max-width: none; }
+    .hero .chips { margin: 0 0 0 14px; max-width: calc(100% - 28px); overflow-x: auto; scrollbar-width: none; }
+    .hero .chip { padding: 6px 10px; font-size: 9.5px; flex: none; }
+    .hero .tray { gap: 10px; padding: 10px 16px 6px; }
+    .hero .sw { width: 48px; height: 48px; }
+    .hero .now { order: -1; width: auto; margin: 0 14px; padding: 10px 14px 10px; }
+    .hero .now .n { font-size: 21px; }
+    .hero .now .s { font-size: 11px; }
+    .hero .toggles { grid-template-columns: 1fr 1fr; margin-top: 8px; padding-top: 8px; }
+    .hero .seg button { font-size: 9.5px; padding: 6px 4px; letter-spacing: 0.02em; }
+    .hero .panel { top: auto; width: 100vw; height: 78vh; padding: 34px 24px 24px; transform: translateY(104%); border-radius: 16px 16px 0 0; }
+    .hero .panel .x { top: 20px; right: 16px; }
+    .hero .panel h2 { font-size: 32px; }
+  }
+  @media (max-width: 600px) {
+    /* Tablo: ince ahşap çerçeve, paspartu, üstte çivi ve askı ipi. Seçenekler alt alta. */
+    /* Tablonun yeri hero.ts'te duvara göre hesaplanır (--wall-top + margin-top); bu değerler yedek. */
+    .hero .dock { top: var(--wall-top, clamp(64px, 11svh, 120px)); }
+    .hero .now {
+      position: relative; align-self: flex-start; width: min(222px, calc(100% - 100px)); margin: 30px 0 0 max(12px, calc(40% - 111px));
+      padding: 11px 12px 11px; text-align: center; border-radius: 1px;
+      border: 2.5px solid #5c3f28;
+      /* Duvarın rengi hafifçe içinden geçsin: bembeyaz kart yerine sıcak, yarı saydam keten tonu. */
+      background: rgba(232, 221, 205, 0.72); backdrop-filter: blur(10px) saturate(1.05); -webkit-backdrop-filter: blur(10px) saturate(1.05);
+      box-shadow: inset 0 0 0 1px rgba(255, 250, 242, 0.25), 0 12px 20px -10px rgba(40, 28, 16, 0.42), 0 2px 6px rgba(40, 28, 16, 0.16);
+    }
+    .hero .now::before {
+      content: ''; position: absolute; left: 22%; right: 22%; top: -23px; height: 19px; pointer-events: none;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'%3E%3Cpath d='M1 30 L50 1.5 L99 30' fill='none' stroke='%233b2b1d' stroke-opacity='.8' stroke-width='1.1' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
+    }
+    .hero .now::after {
+      content: ''; position: absolute; left: 50%; top: -27px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; pointer-events: none;
+      background: radial-gradient(circle at 35% 30%, #d9cbb6, #6d5a46 60%, #3d3125); box-shadow: 1px 2px 3px rgba(30, 20, 10, 0.45);
+    }
+    .hero .now .b { font-size: 8.5px; }
+    .hero .now .n { font-size: 18px; margin: 2px 0 3px; }
+    .hero .now .s { font-size: 9.5px; }
+    .hero .toggles { grid-template-columns: 1fr; gap: 4px; margin-top: 8px; padding-top: 8px; }
+    .hero .seg button { font-size: 9.5px; padding: 6px 3px; letter-spacing: 0.02em; }
+    .hero .now .seg { background: rgba(60, 44, 28, 0.08); }
+    .hero .now .seg button.on { background: rgba(250, 245, 237, 0.85); box-shadow: 0 1px 3px rgba(40, 28, 16, 0.1); }
+    .hero .now .toggles { border-top-color: rgba(60, 44, 28, 0.14); }
+    .hero .combo-go { margin-top: 8px; padding: 8px 6px; border-radius: 2px; background: #3d3128; font-size: 10.5px; line-height: 1.25; letter-spacing: 0; text-wrap: balance; }
+  }
+  /* Duvar kısaysa (küçük telefon) hero.ts tabloya "tight" ekler: daha sıkı, özellik satırı gizli. */
+  @media (max-width: 600px) {
+    .hero .now.tight { padding: 9px 12px 10px; }
+    .hero .now.tight .n { font-size: 18px; margin: 1px 0 2px; }
+    .hero .now.tight .s { display: none; }
+    .hero .now.tight .toggles { margin-top: 7px; padding-top: 7px; gap: 4px; }
+    .hero .now.tight .seg button { padding: 6px 4px; }
+    .hero .now.tight .combo-go { margin-top: 7px; padding: 7px 6px; }
+  }
+</style>

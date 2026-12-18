@@ -1,0 +1,78 @@
+---
+import Base from '../../layouts/Base.astro';
+import QuoteForm from '../../components/QuoteForm.astro';
+import { BIZ } from '../../data/business';
+import { ARTICLES } from '../../data/rehber';
+
+const site = Astro.site?.href ?? 'https://gundemparke.com/';
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Parke rehberi',
+  url: new URL('/rehber', site).href,
+  hasPart: ARTICLES.map((a) => ({ '@type': 'Article', headline: a.h1, url: new URL(`/rehber/${a.slug}`, site).href })),
+};
+const [first, ...rest] = ARTICLES;
+---
+
+<Base
+  title="Parke Rehberi: Fiyat, Seçim, Döşeme ve Bakım Üzerine Usta Yazıları | GÜNDEM PARKE"
+  description="Laminat mı lamine mi, 8 mm mi 12 mm mi, derzli mi derzsiz mi? Parke fiyatı hesabı, su alan parke, sistre cila ve süpürgelik seçimi hakkında Üsküdar'daki ustalarımızdan net cevaplar."
+  ogImage={first.image}
+>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(schema)} />
+
+  <section class="block intro">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Konum"><a href="/">Ana sayfa</a> / <span>Parke rehberi</span></nav>
+      <p class="kicker">Parke rehberi</p>
+      <h1>Dükkânda en çok sorulanlar</h1>
+      <p class="lede">Parke almadan önce aklınıza takılanları {BIZ.name} ustaları olarak tek tek yazdık. Reklam yok, kısa ve net cevaplar.</p>
+    </div>
+  </section>
+
+  <section class="wrap list">
+    <a class="lead" href={`/rehber/${first.slug}`}>
+      <img src={first.image} alt={first.imageAlt} width="1600" height="900" />
+      <div>
+        <span class="k">{first.kicker} · {first.minutes} dk</span>
+        <h2>{first.h1}</h2>
+        <p>{first.summary}</p>
+      </div>
+    </a>
+    <div class="cards">
+      {rest.map((a) => (
+        <a class="card" href={`/rehber/${a.slug}`}>
+          <img src={a.image} alt={a.imageAlt} width="480" height="270" loading="lazy" />
+          <span class="k">{a.kicker} · {a.minutes} dk</span>
+          <h3>{a.h1}</h3>
+          <p>{a.summary.split('. ')[0]}.</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <QuoteForm heading="Sorunuz yazıda yoksa bize sorun" />
+</Base>
+
+<style>
+  .intro { background: var(--cream); }
+  .crumbs { font-size: 12px; color: var(--ink-soft); margin-bottom: 26px; }
+  .crumbs a { text-decoration: none; }
+  h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(38px, 5vw, 60px); line-height: 1.04; margin: 10px 0 18px; }
+  .list { padding: 64px 0 96px; }
+  .lead { display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px; align-items: center; text-decoration: none; }
+  .lead img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; }
+  .lead h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(28px, 3vw, 40px); line-height: 1.1; margin: 10px 0 12px; }
+  .lead p, .card p { color: var(--ink-soft); font-weight: 300; font-size: 15px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px 24px; margin-top: 64px; }
+  .card { text-decoration: none; display: grid; gap: 8px; align-content: start; }
+  .card img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; margin-bottom: 6px; }
+  .k { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-soft); }
+  .card h3 { font-family: var(--serif); font-weight: 500; font-size: 24px; line-height: 1.15; }
+  .card:hover h3, .lead:hover h2 { text-decoration: underline; }
+  @media (max-width: 960px) {
+    .lead { grid-template-columns: 1fr; gap: 20px; }
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>

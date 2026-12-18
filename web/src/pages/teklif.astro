@@ -1,0 +1,34 @@
+---
+import Base from '../layouts/Base.astro';
+import QuoteForm from '../components/QuoteForm.astro';
+import { SERVICE_PAGES } from '../data/services';
+---
+
+<Base
+  title="Parke Teklifi İsteyin | Yerinde Keşif ve Ölçü – GÜNDEM PARKE"
+  description="Parke döşeme, tamir, değişim ya da sistre-cila için formu doldurun, sizi arayalım. Üsküdar merkezli, Anadolu yakasının her semtine yerinde keşif. 0535 453 54 65"
+>
+  <section class="block intro">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Konum"><a href="/">Ana sayfa</a> / <span>Teklif iste</span></nav>
+      <p class="kicker">Online teklif</p>
+      <h1>Parke için teklif isteyin</h1>
+      <p class="lede">Ne yaptırmak istediğinizi ve yaklaşık metrekareyi yazın; çalışma saatleri içinde sizi arayıp keşif günü ayarlayalım. Net fiyatı yerinde ölçüden sonra veriyoruz.</p>
+      <p class="others">
+        Hizmetler:
+        {SERVICE_PAGES.map((o, i) => (<>{i > 0 && ' · '}<a href={`/${o.slug}`}>{o.h1}</a></>))}
+      </p>
+    </div>
+  </section>
+
+  <QuoteForm heading="İşinizi anlatın, size dönelim" />
+</Base>
+
+<style>
+  .intro { padding-bottom: 40px; }
+  .crumbs { font-size: 12px; color: var(--ink-soft); margin-bottom: 26px; }
+  .crumbs a { text-decoration: none; }
+  h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(38px, 5vw, 60px); line-height: 1.04; margin: 10px 0 18px; }
+  .others { margin-top: 22px; font-size: 15px; }
+  .others a { color: var(--accent); }
+</style>

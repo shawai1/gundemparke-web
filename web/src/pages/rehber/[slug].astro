@@ -1,0 +1,155 @@
+---
+import Base from '../../layouts/Base.astro';
+import QuoteForm from '../../components/QuoteForm.astro';
+import { BIZ, telHref, waHref } from '../../data/business';
+import { ARTICLES, articleBySlug, type Article } from '../../data/rehber';
+import { SERVICE_PAGES } from '../../data/services';
+
+export function getStaticPaths() {
+  return ARTICLES.map((a) => ({ params: { slug: a.slug }, props: { a } }));
+}
+const { a } = Astro.props as { a: Article };
+const site = Astro.site?.href ?? 'https://gundemparke.com/';
+const url = new URL(`/rehber/${a.slug}`, site).href;
+const service = SERVICE_PAGES.find((s) => s.slug === a.service);
+const related = a.related.map(articleBySlug).filter(Boolean) as Article[];
+const dateTr = new Date(a.date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+const schema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: a.h1,
+    description: a.description,
+    image: new URL(a.image, site).href,
+    datePublished: a.date,
+    dateModified: a.date,
+    inLanguage: 'tr-TR',
+    mainEntityOfPage: url,
+    author: { '@type': 'Organization', name: BIZ.name, url: site },
+    publisher: { '@id': `${site}#isletme` },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: a.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Ana sayfa', item: site },
+      { '@type': 'ListItem', position: 2, name: 'Parke rehberi', item: new URL('/rehber', site).href },
+      { '@type': 'ListItem', position: 3, name: a.h1, item: url },
+    ],
+  },
+];
+---
+
+<Base title={a.title} description={a.description} ogImage={a.image} ogType="article">
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(schema)} />
+
+  <article class="post">
+    <header class="wrap head">
+      <nav class="crumbs" aria-label="Konum"><a href="/">Ana sayfa</a> / <a href="/rehber">Parke rehberi</a> / <span>{a.kicker}</span></nav>
+      <p class="kicker">{a.kicker} · {a.minutes} dk okuma</p>
+      <h1>{a.h1}</h1>
+      <p class="meta">{BIZ.name} ustaları · <time datetime={a.date}>{dateTr}</time></p>
+    </header>
+
+    <figure class="cover wrap">
+      <img src={a.image} alt={a.imageAlt} width="1600" height="900" fetchpriority="high" />
+    </figure>
+
+    <div class="wrap grid">
+      <div class="text">
+        <p class="answer"><strong>Kısaca:</strong> {a.summary}</p>
+        <div class="body" set:html={a.body} />
+
+        <section class="faq">
+          <h2>Sık sorulanlar</h2>
+          {a.faq.map((f) => (<details><summary>{f.q}</summary><p>{f.a}</p></details>))}
+        </section>
+      </div>
+
+      <aside class="side">
+        <div class="box">
+          <p class="kicker">Ustaya sorun</p>
+          <p>Fotoğraf gönderin, ölçüyü söyleyin; yerinde keşfe gelelim.</p>
+          <a class="btn" href={telHref}>Ara · {BIZ.phoneDisplay}</a>
+          <a class="btn ghost" href={waHref(`Merhaba, "${a.h1}" yazısını okudum, bilgi almak istiyorum.`)} rel="noopener" target="_blank">WhatsApp</a>
+        </div>
+        <div class="box">
+          <p class="kicker">Ölçünüzü çizin</p>
+          <p>Odaları sürükleyip ölçüleri yazın; alan, fire ve süpürgelik metresi çıksın.</p>
+          <a class="btn ghost" href="/parke-fiyat-hesaplama">Parke hesapla</a>
+        </div>
+        {service && (
+          <div class="box">
+            <p class="kicker">İlgili hizmet</p>
+            <a class="svc" href={`/${service.slug}`}>{service.h1} →</a>
+          </div>
+        )}
+      </aside>
+    </div>
+
+    <section class="wrap more">
+      <p class="kicker">Devamını okuyun</p>
+      <div class="cards">
+        {related.map((r) => (
+          <a class="card" href={`/rehber/${r.slug}`}>
+            <img src={r.image} alt={r.imageAlt} width="480" height="270" loading="lazy" />
+            <span class="k">{r.kicker}</span>
+            <h3>{r.h1}</h3>
+          </a>
+        ))}
+      </div>
+    </section>
+  </article>
+
+  <QuoteForm heading="Keşif ve teklif için yazın" />
+</Base>
+
+<style>
+  .post { padding: 56px 0 24px; }
+  .head { max-width: 860px; }
+  .crumbs { font-size: 12px; color: var(--ink-soft); margin-bottom: 26px; }
+  .crumbs a { text-decoration: none; }
+  .crumbs a:hover { text-decoration: underline; }
+  h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(36px, 5vw, 58px); line-height: 1.05; margin: 12px 0 14px; }
+  .meta { font-size: 13px; color: var(--ink-soft); }
+  .cover { margin-top: 34px; }
+  .cover img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 64px; margin-top: 48px; align-items: start; }
+  .text { max-width: 720px; font-size: 17px; line-height: 1.75; }
+  .answer { background: var(--cream); border-left: 3px solid var(--accent); padding: 18px 22px; border-radius: 0 6px 6px 0; margin-bottom: 30px; }
+  .body :global(h2) { font-family: var(--serif); font-weight: 500; font-size: 30px; line-height: 1.15; margin: 40px 0 12px; }
+  .body :global(p) { margin: 0 0 16px; }
+  .body :global(ul), .body :global(ol) { margin: 0 0 18px 22px; }
+  .body :global(li) { margin-bottom: 8px; }
+  .body :global(a) { color: var(--accent); }
+  .faq { margin-top: 48px; }
+  .faq h2 { font-family: var(--serif); font-weight: 500; font-size: 30px; margin-bottom: 12px; }
+  .faq details { border-bottom: 1px solid var(--line); padding: 16px 0; }
+  .faq details:first-of-type { border-top: 1px solid var(--line); }
+  .faq summary { cursor: pointer; font-weight: 500; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+'; font-family: var(--serif); font-size: 24px; line-height: 1; color: var(--accent); }
+  .faq details[open] summary::after { content: '–'; }
+  .faq p { margin-top: 8px; color: var(--ink-soft); font-size: 16px; }
+  .side { position: sticky; top: 24px; display: grid; gap: 16px; }
+  .box { border: 1px solid var(--line); border-radius: 6px; padding: 22px; background: #fff; display: grid; gap: 12px; }
+  .box p:not(.kicker) { font-size: 14px; color: var(--ink-soft); font-weight: 300; }
+  .box .svc { color: var(--accent); font-weight: 500; text-decoration: none; }
+  .more { margin-top: 72px; padding-top: 40px; border-top: 1px solid var(--line); }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 18px; }
+  .card { text-decoration: none; display: grid; gap: 8px; }
+  .card img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; }
+  .card .k { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-soft); }
+  .card h3 { font-family: var(--serif); font-weight: 500; font-size: 22px; line-height: 1.2; }
+  .card:hover h3 { text-decoration: underline; }
+  @media (max-width: 960px) {
+    .grid { grid-template-columns: 1fr; gap: 32px; }
+    .side { position: static; }
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>

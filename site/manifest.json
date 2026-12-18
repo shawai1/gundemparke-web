@@ -1,0 +1,49 @@
+{
+  "brand": "PARKE STÜDYO",
+  "width": 2720,
+  "height": 1530,
+  "floors": [
+    {
+      "id": "dogal-mese",
+      "name": "Doğal Meşe",
+      "wood": "Avrupa Meşesi",
+      "finish": "Mat doğal yağ",
+      "size": "14 × 190 × 1900 mm",
+      "price": "₺1.850 / m²",
+      "desc": "Geniş tahtalı, sakin damarlı Avrupa meşesi. Doğal yağ cilası tahtanın sıcak tonunu korur, dokuyu ayağınızın altında hissettirir.",
+      "image": "assets/floor_dogal-mese.webp",
+      "thumb": "assets/thumb_dogal-mese.webp",
+      "swatch": "assets/swatch_dogal-mese.webp"
+    },
+    {
+      "id": "amerikan-ceviz",
+      "name": "Amerikan Ceviz",
+      "wood": "Amerikan Cevizi",
+      "finish": "Saten lak",
+      "size": "15 × 180 × 1800 mm",
+      "price": "₺2.900 / m²",
+      "desc": "Derin çikolata tonlarında, belirgin akışkan damarlı ceviz. Saten lak yüzey ışığı yumuşakça yansıtır.",
+      "image": "assets/floor_amerikan-ceviz.webp",
+      "thumb": "assets/thumb_amerikan-ceviz.webp",
+      "swatch": "assets/swatch_amerikan-ceviz.webp"
+    },
+    {
+      "id": "balik-sirti",
+      "name": "Balıksırtı Meşe",
+      "wood": "Avrupa Meşesi",
+      "finish": "Beyaz yağ, mat",
+      "size": "14 × 120 × 600 mm",
+      "price": "₺2.400 / m²",
+      "desc": "Klasik balıksırtı dizilimde açık tonlu meşe. Beyaz yağ cilası İskandinav aydınlığı verir; desen mekânı derinleştirir.",
+      "image": "assets/floor_balik-sirti.webp",
+      "thumb": "assets/thumb_balik-sirti.webp",
+      "swatch": "assets/swatch_balik-sirti.webp"
+    }
+  ],
+  "floorBox": [
+    0.0,
+    0.5693,
+    0.9996,
+    0.9993
+  ]
+}

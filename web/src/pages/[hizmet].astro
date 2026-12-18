@@ -1,0 +1,120 @@
+---
+import Base from '../layouts/Base.astro';
+import QuoteForm from '../components/QuoteForm.astro';
+import { BIZ, telHref, waHref } from '../data/business';
+import { SERVICE_PAGES, type ServicePage } from '../data/services';
+import { ARTICLES } from '../data/rehber';
+
+export function getStaticPaths() {
+  return SERVICE_PAGES.map((page) => ({ params: { hizmet: page.slug }, props: { page } }));
+}
+
+const { page } = Astro.props as { page: ServicePage };
+const others = SERVICE_PAGES.filter((p) => p.slug !== page.slug);
+const reads = ARTICLES.filter((a) => a.service === page.slug).slice(0, 4);
+const site = Astro.site?.href ?? 'https://gundemparke.com/';
+const schema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: page.h1,
+    serviceType: page.h1,
+    provider: { '@id': `${site}#isletme` },
+    areaServed: BIZ.areas.map((a) => ({ '@type': 'AdministrativeArea', name: `${a}, İstanbul` })),
+    url: new URL(`/${page.slug}`, site).href,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: page.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+---
+
+<Base title={page.title} description={page.description}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(schema)} />
+
+  <section class="block intro">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Konum"><a href="/">Ana sayfa</a> / <span>{page.h1}</span></nav>
+      <p class="kicker">{page.kicker}</p>
+      <h1>{page.h1}</h1>
+      <p class="lede">{page.lede}</p>
+      <div class="cta">
+        <a class="btn" href={telHref}>Ara · {BIZ.phoneDisplay}</a>
+        <a class="btn ghost" href={waHref(page.waText)} rel="noopener" target="_blank">WhatsApp</a>
+        <a class="btn ghost" href="#teklif">Teklif iste</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <p class="kicker">Neler yapıyoruz</p>
+      <h2 class="title">İşin içinde neler var</h2>
+      <div class="cards">
+        {page.includes.map((i) => (
+          <article class="card"><h3>{i.title}</h3><p>{i.text}</p></article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap two">
+      <div>
+        <p class="kicker">Sık sorulanlar</p>
+        <h2 class="title">Merak edilenler</h2>
+      </div>
+      <div class="faq">
+        {page.faq.map((f) => (
+          <details><summary>{f.q}</summary><p>{f.a}</p></details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="wrap">
+      <p class="kicker">Hizmet bölgeleri</p>
+      <h2 class="title">Anadolu yakasının her semtine</h2>
+      <p class="lede">Dükkanımız Üsküdar Mimar Sinan Mahallesi'nde. {BIZ.areas.join(', ')} ilçelerine keşif ve uygulama için geliyoruz.</p>
+      {reads.length > 0 && (
+        <p class="others">
+          Rehberden: {reads.map((r, i) => (<>{i > 0 && ' · '}<a href={`/rehber/${r.slug}`}>{r.h1}</a></>))}
+        </p>
+      )}
+      <p class="others">Ölçünüzü çizip hesaplamak için: <a href="/parke-fiyat-hesaplama">parke hesaplama</a></p>
+      <p class="others">
+        Diğer hizmetler:
+        {others.map((o, i) => (<>{i > 0 && ' · '}<a href={`/${o.slug}`}>{o.h1}</a></>))}
+      </p>
+    </div>
+  </section>
+
+  <QuoteForm heading="Keşif ve teklif için yazın" defaultIs={page.isType} waText={page.waText} />
+</Base>
+
+<style>
+  .intro { background: var(--cream); }
+  .crumbs { font-size: 12px; color: var(--ink-soft); margin-bottom: 26px; }
+  .crumbs a { text-decoration: none; }
+  .crumbs a:hover { text-decoration: underline; }
+  h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(38px, 5vw, 60px); line-height: 1.04; margin: 10px 0 18px; }
+  .cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 30px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 40px; }
+  .card { border: 1px solid var(--line); border-radius: 6px; padding: 24px 22px; background: #fff; }
+  .card h3 { font-family: var(--serif); font-weight: 500; font-size: 22px; line-height: 1.15; margin-bottom: 8px; }
+  .card p { font-size: 14px; color: var(--ink-soft); font-weight: 300; }
+  .two { display: grid; grid-template-columns: 1fr 1.4fr; gap: 64px; align-items: start; }
+  .faq details { border-bottom: 1px solid var(--line); padding: 18px 0; }
+  .faq details:first-child { border-top: 1px solid var(--line); }
+  .faq summary { cursor: pointer; font-weight: 500; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: '+'; font-family: var(--serif); font-size: 24px; line-height: 1; color: var(--accent); }
+  .faq details[open] summary::after { content: '–'; }
+  .faq p { margin-top: 10px; color: var(--ink-soft); font-weight: 300; }
+  .others { margin-top: 26px; font-size: 15px; }
+  .others a { color: var(--accent); }
+  @media (max-width: 960px) { .two { grid-template-columns: 1fr; gap: 24px; } }
+</style>

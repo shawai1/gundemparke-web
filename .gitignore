@@ -1,0 +1,15 @@
+# sırlar — asla commit edilmez
+.env
+.env.*
+.dev.vars*
+
+# ortam ve çıktılar
+.venv/
+node_modules/
+web/dist/
+web/.astro/
+web/.wrangler/
+.DS_Store
+
+# Nano Banana ham çıktıları (büyük; web/public/hero altına kilitlenmiş halleri girer)
+raw/

@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parke Stüdyo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #2b241d;
+    --ink-soft: rgba(43, 36, 29, .62);
+    --cream: #f4ede3;
+    --glass: rgba(246, 240, 231, .78);
+    --line: rgba(43, 36, 29, .16);
+    --ease: cubic-bezier(.22, .8, .24, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #cdbfae; color: var(--ink); font-family: Inter, system-ui, sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: default; }
+  canvas.on-floor { cursor: pointer; }
+
+  header { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 34px 48px; pointer-events: none; z-index: 5; }
+  .brand { font-family: "Cormorant Garamond", serif; font-weight: 400; font-size: 26px; letter-spacing: .42em; pointer-events: auto; }
+  nav { display: flex; gap: 34px; pointer-events: auto; }
+  nav a { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--ink); text-decoration: none; opacity: .75; transition: opacity .3s; }
+  nav a:hover { opacity: 1; }
+
+  .tray { position: fixed; left: 48px; bottom: 40px; z-index: 5; display: flex; gap: 16px; align-items: flex-end; }
+  .sw { position: relative; width: 62px; height: 62px; border-radius: 50%; overflow: hidden; border: 0; padding: 0; cursor: pointer; background: #ddd center/cover; box-shadow: 0 6px 18px rgba(40, 28, 16, .18); transition: transform .5s var(--ease), box-shadow .5s var(--ease); }
+  .sw::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .45); }
+  .sw:hover { transform: translateY(-4px); }
+  .sw.active { transform: translateY(-6px) scale(1.08); box-shadow: 0 10px 26px rgba(40, 28, 16, .28), 0 0 0 2px var(--cream), 0 0 0 3px var(--ink); }
+  .sw .tip { display: none; }
+  .tray-label { position: fixed; left: 48px; bottom: 120px; z-index: 5; font-size: 10px; letter-spacing: .24em; text-transform: uppercase; color: var(--ink); padding: 6px 11px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+
+  .now { position: fixed; right: 48px; bottom: 40px; z-index: 5; text-align: right; padding: 14px 20px 13px; border-radius: 6px; background: var(--glass); backdrop-filter: blur(14px) saturate(1.1); -webkit-backdrop-filter: blur(14px) saturate(1.1); box-shadow: 0 8px 28px rgba(40, 28, 16, .12); }
+  .now .n { font-family: "Cormorant Garamond", serif; font-size: 28px; font-weight: 400; line-height: 1.1; }
+  .now .s { font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-soft); margin-top: 4px; }
+  .now .n, .now .s { transition: opacity .45s var(--ease), transform .45s var(--ease); }
+  .now.swap .n, .now.swap .s { opacity: 0; transform: translateY(6px); }
+
+  .hint { position: fixed; z-index: 6; pointer-events: none; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; padding: 7px 12px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); opacity: 0; transform: translate(14px, 14px); transition: opacity .25s; white-space: nowrap; }
+  .hint.show { opacity: 1; }
+
+  .panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 92vw); z-index: 8; background: var(--glass); backdrop-filter: blur(22px) saturate(1.1); -webkit-backdrop-filter: blur(22px) saturate(1.1); padding: 110px 44px 40px; display: flex; flex-direction: column; transform: translateX(104%); transition: transform .8s var(--ease); }
+  .panel.open { transform: none; }
+  .panel .x { position: absolute; top: 34px; right: 40px; width: 34px; height: 34px; border: 0; background: none; cursor: pointer; font-size: 22px; color: var(--ink); opacity: .7; }
+  .panel .x:hover { opacity: 1; }
+  .panel .kicker { font-size: 10.5px; letter-spacing: .26em; text-transform: uppercase; color: var(--ink-soft); }
+  .panel h2 { font-family: "Cormorant Garamond", serif; font-weight: 400; font-size: 44px; line-height: 1.05; margin: 10px 0 22px; }
+  .panel .tex { width: 100%; aspect-ratio: 16/10; border-radius: 4px; background: center/cover; box-shadow: 0 10px 30px rgba(40, 28, 16, .16); }
+  .panel p { font-size: 14px; line-height: 1.7; color: var(--ink-soft); margin: 22px 0; font-weight: 300; }
+  .panel dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; font-size: 13px; border-top: 1px solid var(--line); padding-top: 20px; }
+  .panel dt { color: var(--ink-soft); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; padding-top: 2px; }
+  .panel dd { text-align: right; }
+  .panel .price { font-family: "Cormorant Garamond", serif; font-size: 28px; margin-top: 22px; }
+  .panel .row { margin-top: auto; display: flex; gap: 10px; align-items: center; padding-top: 24px; }
+  .panel .cta { flex: 1; height: 50px; border: 0; background: var(--ink); color: var(--cream); font: 500 11px Inter, sans-serif; letter-spacing: .24em; text-transform: uppercase; cursor: pointer; border-radius: 2px; transition: background .3s; }
+  .panel .cta:hover { background: #4a3d30; }
+  .panel .arr { width: 50px; height: 50px; border: 1px solid var(--line); background: none; cursor: pointer; font-size: 18px; color: var(--ink); border-radius: 2px; }
+  .panel .arr:hover { border-color: var(--ink); }
+  .panel .body > * { transition: opacity .4s var(--ease); }
+  .panel.swap .body > * { opacity: 0; }
+
+  .loader { position: fixed; inset: 0; z-index: 20; background: #cdbfae; display: grid; place-items: center; transition: opacity 1s var(--ease); }
+  .loader span { font-family: "Cormorant Garamond", serif; font-size: 22px; letter-spacing: .5em; }
+  .loader.gone { opacity: 0; pointer-events: none; }
+
+  body.detail nav, body.detail .tray, body.detail .tray-label, body.detail .now { opacity: 0; pointer-events: none; }
+  .tray, .tray-label, .now, nav { transition: opacity .6s var(--ease); }
+  nav a, .brand { text-shadow: 0 0 22px rgba(246, 240, 231, .75), 0 0 2px rgba(246, 240, 231, .5); }
+
+  @media (max-width: 760px) {
+    header { padding: 22px 20px; }
+    .brand { font-size: 18px; }
+    nav { display: none; }
+    .tray { left: 20px; bottom: 26px; gap: 12px; }
+    .tray-label { left: 20px; bottom: 96px; }
+    .now { right: auto; left: 20px; bottom: 96px; text-align: left; padding: 10px 14px; }
+    .tray-label { display: none; }
+    .sw { width: 52px; height: 52px; }
+    .now .n { font-size: 22px; }
+    .panel { top: auto; width: 100vw; height: 74vh; padding: 34px 24px 24px; transform: translateY(104%); border-radius: 16px 16px 0 0; overflow: auto; }
+    .panel .x { top: 20px; right: 16px; }
+    .panel h2 { font-size: 34px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<header>
+  <div class="brand" id="brand"></div>
+  <nav><a href="#">Koleksiyon</a><a href="#">Uygulamalar</a><a href="#">Hakkımızda</a><a href="#">İletişim</a></nav>
+</header>
+
+<div class="tray-label">Zemini değiştir</div>
+<div class="tray" id="tray"></div>
+<div class="now" id="now"><div class="n"></div><div class="s"></div></div>
+<div class="hint" id="hint">Detay için tıklayın</div>
+
+<aside class="panel" id="panel" aria-hidden="true">
+  <button class="x" id="close" aria-label="Kapat">×</button>
+  <div class="body">
+    <div class="kicker" id="pWood"></div>
+    <h2 id="pName"></h2>
+    <div class="tex" id="pTex"></div>
+    <p id="pDesc"></p>
+    <dl>
+      <dt>Yüzey</dt><dd id="pFinish"></dd>
+      <dt>Ölçü</dt><dd id="pSize"></dd>
+    </dl>
+    <div class="price" id="pPrice"></div>
+  </div>
+  <div class="row">
+    <button class="arr" id="prev" aria-label="Önceki">←</button>
+    <button class="cta" id="cta">Teklif al</button>
+    <button class="arr" id="next" aria-label="Sonraki">→</button>
+  </div>
+</aside>
+
+<div class="loader" id="loader"><span id="loadBrand"></span></div>
+
+<script>
+(async () => {
+const $ = (id) => document.getElementById(id);
+const M = await fetch('manifest.json').then(r => r.json());
+$('brand').textContent = M.brand;
+$('loadBrand').textContent = M.brand;
+document.title = M.brand;
+
+const canvas = $('gl');
+const gl = canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: false });
+const IMG_ASPECT = M.width / M.height;
+
+// ---------- shader ----------
+const VS = `#version 300 es
+const vec2 P[3] = vec2[](vec2(-1.,-1.), vec2(3.,-1.), vec2(-1.,3.));
+out vec2 vUv;
+void main(){ vec2 p = P[gl_VertexID]; vUv = vec2(p.x*.5+.5, .5-p.y*.5); gl_Position = vec4(p,0.,1.); }`;
+
+const FS = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uA, uB, uMask, uDepth;
+uniform vec2 uView; uniform float uImgAspect;
+uniform vec4 uZoom;          // görüntü uv'sinde görünen dikdörtgen (x,y,w,h)
+uniform vec2 uOrigin;        // dalganın başladığı nokta (görüntü uv)
+uniform float uR, uT;        // dalga yarıçapı (dünya birimi), ilerleme 0..1
+uniform vec2 uHover; uniform float uHoverAmt;
+uniform vec2 uPar;           // fare paralaksı
+uniform float uTime;
+
+vec2 cover(vec2 s){
+  float va = uView.x/max(1.,uView.y); vec2 uv = s;
+  if (va > uImgAspect) uv.y = (uv.y-.5)*(uImgAspect/va)+.5; else uv.x = (uv.x-.5)*(va/uImgAspect)+.5;
+  return uZoom.xy + uv*uZoom.zw;
+}
+float hash(float n){ return fract(sin(n*91.345)*47453.21); }
+// görüntü uv + disparity -> zemin düzleminde kabaca dünya koordinatı
+vec2 world(vec2 uv, float d){
+  float z = 1.0/(0.12 + d*0.88);
+  return vec2((uv.x-.5)*uImgAspect*z, z);
+}
+void main(){
+  vec2 uv = cover(vUv);
+  float d = texture(uDepth, uv).r;
+  uv += uPar * (d - .45) * .012;                  // 2.5D paralaks: yakın yüzeyler daha çok kayar
+  uv = clamp(uv, vec2(.0005), vec2(.9995));
+  float d2 = texture(uDepth, uv).r;
+  float m  = texture(uMask, uv).r;
+  vec3 a = texture(uA, uv).rgb;
+  vec3 col = a;
+
+  if (uT > 0.0 && m > 0.001) {
+    vec3 b = texture(uB, uv).rgb;
+    vec2 w  = world(uv, d2);
+    vec2 w0 = world(uOrigin, texture(uDepth, uOrigin).r);
+    float dist = length(w - w0);
+    // tahtalar tek tek döşeniyormuş gibi: her şerit için küçük gecikme
+    float lane = floor(w.x * 4.2);
+    dist += hash(lane) * .55 + hash(lane + floor(w.y*1.3)*7.0) * .18;
+    float k = smoothstep(uR, uR - .18, dist);
+    col = mix(a, b, k * m);
+    // dalga cephesinde sıcak ışık çizgisi
+    float front = exp(-pow((dist - uR)/.16, 2.)) * (1. - smoothstep(.75, 1., uT));
+    col += vec3(1., .86, .62) * front * .28 * m;
+  }
+
+  // imleç altında yumuşak ışık havuzu (tıklanabilir olduğunu hissettirir)
+  if (uHoverAmt > 0.001 && m > 0.001) {
+    vec2 w  = world(uv, d2);
+    vec2 wh = world(uHover, texture(uDepth, uHover).r);
+    float g = exp(-pow(length(w - wh)/.55, 2.));
+    col *= 1. + g * .10 * uHoverAmt * m;
+  }
+
+  // hafif vinyet + film greni
+  vec2 q = vUv - .5;
+  col *= 1. - dot(q,q)*.22;
+  col += (fract(sin(dot(vUv*uView + uTime, vec2(12.9898,78.233)))*43758.5453) - .5) * .012;
+  o = vec4(col, 1.);
+}`;
+
+function sh(t, s){ const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if(!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(x); return x; }
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog); gl.useProgram(prog);
+const U = new Proxy({}, { get: (c, n) => c[n] ?? (c[n] = gl.getUniformLocation(prog, n)) });
+gl.bindVertexArray(gl.createVertexArray());
+
+const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+function tex(img, mip = true){
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+  if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+
+const [maskImg, depthImg, ...floorImgs] = await Promise.all([
+  loadImg('assets/mask.png'), loadImg('assets/depth.png'), ...M.floors.map(f => loadImg(f.image))
+]);
+const T = { mask: tex(maskImg), depth: tex(depthImg, false), floors: floorImgs.map(i => tex(i)) };
+
+// CPU tarafı isabet testi için maske verisi
+const mc = document.createElement('canvas'); mc.width = 640; mc.height = Math.round(640 / IMG_ASPECT);
+const mctx = mc.getContext('2d', { willReadFrequently: true }); mctx.drawImage(maskImg, 0, 0, mc.width, mc.height);
+const maskData = mctx.getImageData(0, 0, mc.width, mc.height).data;
+// Derinliği de CPU'ya al: dalganın zeminin en uzak noktasına ne zaman ulaşacağını hesaplamak için
+mctx.drawImage(depthImg, 0, 0, mc.width, mc.height);
+const depthData = mctx.getImageData(0, 0, mc.width, mc.height).data;
+mctx.drawImage(maskImg, 0, 0, mc.width, mc.height);
+const worldAt = (u, v) => { const d = depthData[(Math.min(mc.height-1, Math.floor(v*mc.height))*mc.width + Math.min(mc.width-1, Math.floor(u*mc.width)))*4] / 255; const z = 1/(.12 + d*.88); return [(u - .5)*IMG_ASPECT*z, z]; };
+function reachFrom(o){
+  const w0 = worldAt(o[0], o[1]); let mx = 0;
+  for (let y = 0; y < mc.height; y += 6) for (let x = 0; x < mc.width; x += 6) {
+    if (maskData[(y*mc.width + x)*4] < 140) continue;
+    const w = worldAt(x/mc.width, y/mc.height); mx = Math.max(mx, Math.hypot(w[0]-w0[0], w[1]-w0[1]));
+  }
+  return mx + .55 + .18 + .2;   // şerit gecikmeleri + cephe genişliği
+}
+const onFloor = (u, v) => u >= 0 && u <= 1 && v >= 0 && v <= 1 &&
+  maskData[(Math.min(mc.height-1, Math.floor(v*mc.height))*mc.width + Math.min(mc.width-1, Math.floor(u*mc.width)))*4] > 140;
+
+// ---------- durum ----------
+const S = {
+  cur: 0, next: 0, t: 0, r: 0, origin: [.5, .85],
+  zoom: [0, 0, 1, 1], hover: [.5, .8], hoverAmt: 0, hoverTarget: 0,
+  par: [0, 0], parTarget: [0, 0], detail: false, busy: false,
+};
+const defaultOrigin = [(M.floorBox[0] + M.floorBox[2]) / 2, M.floorBox[3] - .04];
+
+const ease = (x) => 1 - Math.pow(1 - x, 3);
+const easeIO = (x) => x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3)/2;
+function tween(ms, fn, ez = ease){ return new Promise(res => { const t0 = performance.now(); const step = (now) => { const k = Math.min(1, (now - t0)/ms); fn(ez(k)); if (k < 1) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); }); }
+
+function screenToImg(x, y){
+  const W = canvas.clientWidth, H = canvas.clientHeight, va = W/H;
+  let u = x/W, v = y/H;
+  if (va > IMG_ASPECT) v = (v - .5)*(IMG_ASPECT/va) + .5; else u = (u - .5)*(va/IMG_ASPECT) + .5;
+  return [S.zoom[0] + u*S.zoom[2], S.zoom[1] + v*S.zoom[3]];
+}
+
+// ---------- zemin değiştirme ----------
+async function setFloor(i, origin){
+  if (S.busy || i === S.cur) return;
+  S.busy = true; S.next = i; S.origin = origin || S.origin || defaultOrigin;
+  updateUI(i);
+  const reach = reachFrom(S.origin);
+  await tween(1500 + reach * 160, k => { S.t = k; S.r = k * reach; }, easeIO);
+  S.cur = i; S.t = 0; S.busy = false;
+}
+
+// ---------- detay (yakınlaşma) ----------
+async function openDetail(u, v){
+  S.detail = true; document.body.classList.add('detail');
+  S.origin = [u, v];
+  const w = .46, h = .46;
+  const wide = window.innerWidth > 760;
+  let x = u - w * (wide ? .36 : .5), y = v - h * (wide ? .55 : .32);
+  x = Math.max(0, Math.min(1 - w, x)); y = Math.max(0, Math.min(1 - h, y));
+  fillPanel(S.cur);
+  $('panel').classList.add('open'); $('panel').setAttribute('aria-hidden', 'false');
+  const z0 = [...S.zoom];
+  await tween(1100, k => { S.zoom = z0.map((a, j) => a + ([x, y, w, h][j] - a) * k); });
+}
+async function closeDetail(){
+  if (!S.detail) return;
+  S.detail = false; document.body.classList.remove('detail');
+  $('panel').classList.remove('open'); $('panel').setAttribute('aria-hidden', 'true');
+  const z0 = [...S.zoom];
+  await tween(1000, k => { S.zoom = z0.map((a, j) => a + ([0, 0, 1, 1][j] - a) * k); });
+}
+
+// ---------- arayüz ----------
+const tray = $('tray');
+M.floors.forEach((f, i) => {
+  const b = document.createElement('button');
+  b.className = 'sw'; b.style.backgroundImage = `url(${f.thumb})`; b.title = f.name; b.setAttribute('aria-label', f.name);
+  b.onclick = () => setFloor(i, defaultOrigin);
+  tray.appendChild(b);
+});
+function updateUI(i){
+  [...tray.children].forEach((b, j) => b.classList.toggle('active', j === i));
+  const f = M.floors[i], now = $('now');
+  now.classList.add('swap');
+  setTimeout(() => { now.querySelector('.n').textContent = f.name; now.querySelector('.s').textContent = `${f.wood} · ${f.finish}`; now.classList.remove('swap'); }, 260);
+  if (S.detail) fillPanel(i, true);
+}
+function fillPanel(i, animate){
+  const f = M.floors[i], p = $('panel');
+  const put = () => {
+    $('pWood').textContent = f.wood; $('pName').textContent = f.name; $('pDesc').textContent = f.desc;
+    $('pFinish').textContent = f.finish; $('pSize').textContent = f.size; $('pPrice').textContent = f.price;
+    $('pTex').style.backgroundImage = `url(${f.swatch})`;
+  };
+  if (!animate) return put();
+  p.classList.add('swap'); setTimeout(() => { put(); p.classList.remove('swap'); }, 300);
+}
+const step = (d) => setFloor((S.next + d + M.floors.length) % M.floors.length, S.origin);
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('close').onclick = closeDetail;
+$('cta').onclick = () => { $('cta').textContent = 'Yakında'; setTimeout(() => $('cta').textContent = 'Teklif al', 1600); };
+
+const hint = $('hint');
+canvas.addEventListener('pointermove', (e) => {
+  const [u, v] = screenToImg(e.clientX, e.clientY);
+  const on = onFloor(u, v);
+  canvas.classList.toggle('on-floor', on && !S.detail);
+  S.hoverTarget = on ? 1 : 0;
+  if (on) S.hover = [u, v];
+  hint.classList.toggle('show', on && !S.detail);
+  hint.style.left = e.clientX + 'px'; hint.style.top = e.clientY + 'px';
+  S.parTarget = [(e.clientX / window.innerWidth - .5), (e.clientY / window.innerHeight - .5)];
+});
+canvas.addEventListener('pointerleave', () => { S.hoverTarget = 0; hint.classList.remove('show'); });
+canvas.addEventListener('click', (e) => {
+  const [u, v] = screenToImg(e.clientX, e.clientY);
+  if (S.detail) { if (onFloor(u, v)) { if (!S.busy) S.origin = [u, v]; step(1); } else closeDetail(); return; }
+  if (onFloor(u, v)) { hint.classList.remove('show'); openDetail(u, v); }
+});
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeDetail();
+  else if (e.key === 'ArrowRight') step(1);
+  else if (e.key === 'ArrowLeft') step(-1);
+  else if (/^[1-9]$/.test(e.key) && +e.key <= M.floors.length) setFloor(+e.key - 1, S.detail ? S.origin : defaultOrigin);
+});
+
+// ---------- çizim ----------
+function resize(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(canvas.clientWidth * dpr); canvas.height = Math.round(canvas.clientHeight * dpr);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+}
+window.addEventListener('resize', resize); resize();
+
+function bind(unit, t, name){ gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(U[name], unit); }
+function frame(now){
+  S.hoverAmt += (S.hoverTarget * (S.detail ? 0 : 1) - S.hoverAmt) * .08;
+  S.par[0] += (S.parTarget[0] * (S.detail ? .3 : 1) - S.par[0]) * .05;
+  S.par[1] += (S.parTarget[1] * (S.detail ? .3 : 1) - S.par[1]) * .05;
+  bind(0, T.floors[S.cur], 'uA'); bind(1, T.floors[S.next], 'uB'); bind(2, T.mask, 'uMask'); bind(3, T.depth, 'uDepth');
+  gl.uniform2f(U.uView, canvas.width, canvas.height); gl.uniform1f(U.uImgAspect, IMG_ASPECT);
+  gl.uniform4fv(U.uZoom, S.zoom); gl.uniform2fv(U.uOrigin, S.origin);
+  gl.uniform1f(U.uR, S.r); gl.uniform1f(U.uT, S.t);
+  gl.uniform2fv(U.uHover, S.hover); gl.uniform1f(U.uHoverAmt, S.hoverAmt);
+  gl.uniform2fv(U.uPar, S.par); gl.uniform1f(U.uTime, (now % 10000) / 1000);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  requestAnimationFrame(frame);
+}
+updateUI(0);
+requestAnimationFrame(frame);
+setTimeout(() => $('loader').classList.add('gone'), 350);
+window.__S = S; window.__setFloor = setFloor; window.__openDetail = openDetail;
+})();
+</script>
+</body>
+</html>
